@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KB NEWS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#ffffff">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e6e9ec;color:#17191c;font-family:-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.app{max-width:640px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#fff}
+header{display:flex;align-items:center;gap:12px;padding:8px 16px 14px}
+header b{font-size:24px;font-weight:800;flex:1}
+header span{color:#5b6168;font-size:13px}
+header button{border:0;background:none;color:inherit;font:700 14px inherit;cursor:pointer;padding:6px 2px}
+nav{display:flex;align-items:flex-end;gap:2px;overflow-x:auto;padding:0 8px;flex:none;scrollbar-width:none}
+nav button{border:0;border-radius:8px 8px 0 0;background:var(--c);color:#fff;font-family:inherit;font-weight:700;font-size:15px;padding:0 15px;height:40px;white-space:nowrap;cursor:pointer}
+nav button[aria-selected=true]{height:48px}
+#rule{height:4px;flex:none}
+main{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;min-height:0}
+section{flex:0 0 100%;min-width:0;overflow-y:auto;scroll-snap-align:start}
+article{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-bottom:1px solid #dfe2e6}
+article .body{flex:1;min-width:0}
+article a{color:inherit;text-decoration:none}
+h2{margin:0;font-size:16px;line-height:1.45}
+.meta{margin-top:7px;color:#5b6168;font-size:12px;display:flex;justify-content:space-between;align-items:center}
+.meta button{border:0;background:none;color:#8a9097;font-size:18px;line-height:1;cursor:pointer}
+.meta button[aria-pressed=true]{color:#f5a300}
+.thumb{width:84px;height:84px;object-fit:cover;border-radius:4px}
+article.hero{display:block;padding:0 0 14px}
+.hero img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.hero .body{padding:14px 16px 0}
+.hero h2{font-size:22px}
+.hero p{margin:9px 0 0;color:#5b6168;font-size:14px;line-height:1.65}
+.film{display:flex;gap:16px;padding:14px 16px;border-bottom:1px solid #dfe2e6;align-items:baseline}
+.film b{color:#16385c;font-size:14px;min-width:3.2em}
+.film small{display:block;color:#5b6168;font-size:12px;margin-top:3px}
+.label{padding:16px 16px 8px;font-weight:700;font-size:13px;color:#16385c;border-bottom:2px solid #16385c}
+.empty{padding:20px 16px;color:#5b6168;font-size:14px}
+</style>
+</head>
+<body>
+<div class="app">
+<header><b>KB NEWS</b><span id="stamp">読み込み中…</span><button id="reload">更新</button></header>
+<nav id="tabs" role="tablist"></nav><div id="rule"></div><main id="pages"></main>
+</div>
+<script>
+const CATS=[["top","トップ","#d22a2a"],["diving","diving news","#00707f"],["nolan","ノーラン","#16385c"],["pick","おすすめ","#2d3236"],["japan","国内","#ad3f12"],["world","国際","#0468a8"],["business","経済","#187246"],["ent","エンタメ","#bd2269"],["sports","スポーツ","#3a6b20"],["tech","テクノロジー","#3b49b0"],["saved","保存","#6b5b00"]];
+const $=i=>document.getElementById(i);
+let stories=[],saved=[],cur=0,timer;
+try{saved=JSON.parse(localStorage.getItem("kbn-saved"))||[]}catch(e){}
+const el=(n,a={},...k)=>{const e=Object.assign(document.createElement(n),a);e.append(...k.filter(Boolean));return e};
+const web=u=>/^https?:\/\//.test(u||"");
+const ago=t=>{if(!t)return"";const m=Math.max(1,Math.floor((Date.now()/1000-t)/60));return "・"+(m<60?m+"分前":m<1440?Math.floor(m/60)+"時間前":Math.floor(m/1440)+"日前")};
+CATS.forEach(([id,label,col],i)=>{const b=el("button",{textContent:label,role:"tab",onclick:()=>go(i)});b.style.setProperty("--c",col);$("tabs").append(b);$("pages").append(el("section",{id:"p-"+id}))});
+function mark(i){cur=i;[...$("tabs").children].forEach((b,j)=>b.setAttribute("aria-selected",i===j));$("rule").style.background=CATS[i][2];$("tabs").children[i].scrollIntoView({block:"nearest",inline:"nearest"})}
+function go(i){mark(i);$("pages").scrollTo({left:i*$("pages").clientWidth,behavior:"smooth"})}
+$("pages").addEventListener("scroll",()=>{clearTimeout(timer);timer=setTimeout(()=>{const i=Math.round($("pages").scrollLeft/$("pages").clientWidth);if(i!==cur)mark(i)},90)});
+const FILMS=[[2026,"オデュッセイア","The Odyssey"],[2023,"オッペンハイマー","Oppenheimer"],[2020,"TENET テネット","Tenet"],[2017,"ダンケルク","Dunkirk"],[2014,"インターステラー","Interstellar"],[2012,"ダークナイト ライジング","The Dark Knight Rises"],[2010,"インセプション","Inception"],[2008,"ダークナイト","The Dark Knight"],[2006,"プレステージ","The Prestige"],[2005,"バットマン ビギンズ","Batman Begins"],[2002,"インソムニア","Insomnia"],[2000,"メメント","Memento"],[1998,"フォロウィング","Following"]];
+function films(){
+ return [el("div",{className:"label",textContent:"監督作品（新しい順）"}),...FILMS.map(([y,ja,en])=>el("div",{className:"film"},el("b",{textContent:y}),el("div",{},el("h2",{textContent:ja}),el("small",{textContent:en}))))];
+}
+function list(id){
+ if(id==="saved")return saved;
+ if(id==="top")return stories.filter(s=>s.top);
+ if(id==="pick")return CATS.flatMap(([c])=>stories.filter(s=>s.c===c).slice(0,3)).sort((a,b)=>b.at-a.at);
+ return stories.filter(s=>s.c===id);
+}
+function card(s,hero){
+ const on=saved.some(x=>x.u===s.u);
+ const link=(...k)=>{const a=el("a",{target:"_blank",rel:"noopener"},...k);if(web(s.u))a.href=s.u;return a};
+ const img=cls=>{if(!web(s.img))return null;const i=el("img",{src:s.img,alt:"",loading:"lazy",className:cls,referrerPolicy:"no-referrer"});i.onerror=()=>i.remove();return i};
+ const star=el("button",{textContent:on?"★":"☆",ariaLabel:"記事を保存",onclick:()=>{saved=on?saved.filter(x=>x.u!==s.u):[s,...saved];try{localStorage.setItem("kbn-saved",JSON.stringify(saved))}catch(e){}render()}});
+ star.setAttribute("aria-pressed",on);
+ const body=el("div",{className:"body"},link(el("h2",{textContent:s.t})),hero&&s.s?el("p",{textContent:s.s}):null,el("div",{className:"meta"},el("span",{textContent:s.src+ago(s.at)}),star));
+ if(hero)return el("article",{className:"hero"},link(img("")),body);
+ const t=img("thumb");return el("article",{},body,t&&link(t));
+}
+function render(){
+ CATS.forEach(([id])=>{
+  const l=[...list(id)],h=l.findIndex(s=>web(s.img)),box=$("p-"+id),y=box.scrollTop;
+  if(h>0)l.unshift(l.splice(h,1)[0]);
+  const items=(l.length?l.map((s,i)=>card(s,i===0&&h>=0)):[el("div",{className:"empty",textContent:id==="saved"?"記事の☆を押すと、ここに保存されます。":"記事がありません。"})]);
+  box.replaceChildren(...(id==="nolan"?[...films(),el("div",{className:"label",textContent:"関連ニュース"}),...items]:items));box.scrollTop=y;
+ });
+}
+async function load(){
+ $("stamp").textContent="読み込み中…";
+ try{const r=await fetch("news.json?"+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();stories=d.stories;
+  $("stamp").textContent=new Date(d.updated*1000).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})+" 更新"}
+ catch(e){$("stamp").textContent="読み込めませんでした"}
+ render();
+}
+$("reload").onclick=load;mark(0);load();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+</script>
+</body>
+</html>
