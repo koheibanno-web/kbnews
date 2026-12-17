@@ -4,6 +4,7 @@ import feedparser
 
 # (tab, source name, feed URL, items to keep). Edit freely; check each publisher's terms.
 FEEDS = [
+    ("diving", "Google ニュース", "https://news.google.com/rss/search?q=%E3%82%B9%E3%82%AD%E3%83%A5%E3%83%BC%E3%83%90%E3%83%80%E3%82%A4%E3%83%93%E3%83%B3%E3%82%B0%20OR%20%E3%83%80%E3%82%A4%E3%83%93%E3%83%B3%E3%82%B0%20-%E3%82%B9%E3%82%AB%E3%82%A4%E3%83%80%E3%82%A4%E3%83%93%E3%83%B3%E3%82%B0&hl=ja&gl=JP&ceid=JP:ja", 60),
     ("nolan", "Google ニュース", "https://news.google.com/rss/search?q=%E3%82%AF%E3%83%AA%E3%82%B9%E3%83%88%E3%83%95%E3%82%A1%E3%83%BC%E3%83%BB%E3%83%8E%E3%83%BC%E3%83%A9%E3%83%B3&hl=ja&gl=JP&ceid=JP:ja", 30),
     ("world", "BBCニュース", "https://feeds.bbci.co.uk/japanese/rss.xml", 15),
     ("japan", "Yahoo!ニュース", "https://news.yahoo.co.jp/rss/topics/domestic.xml", 10),
@@ -41,13 +42,13 @@ for tab, source, url, keep in FEEDS:
             continue
         seen.add(link)
         summary, name = clean(e.get("summary")), source
-        if tab == "nolan":  # Google News titles end in " - Publisher", and its summary only repeats them
+        if tab in ("nolan", "diving"):  # Google News titles end in " - Publisher", and its summary only repeats them
             summary = ""
             name = e.get("source", {}).get("title") or source
             title = title.removesuffix(" - " + name)
         when = e.get("published_parsed") or e.get("updated_parsed")
         stories.append({"c": tab, "t": title, "s": summary, "src": name, "u": link,
-                        "img": image(e), "at": calendar.timegm(when) if when else 0, "top": rank < 3 and tab != "nolan"})
+                        "img": image(e), "at": calendar.timegm(when) if when else 0, "top": rank < 3 and tab not in ("nolan", "diving")})
 
 if not stories:
     sys.exit("No stories fetched; keeping the previous site.")
