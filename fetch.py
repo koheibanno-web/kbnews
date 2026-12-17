@@ -4,13 +4,27 @@ import feedparser
 
 # (tab, source name, feed URL, items to keep). Edit freely; check each publisher's terms.
 FEEDS = [
-    ("japan", "The Japan Times", "https://www.japantimes.co.jp/feed/", 20),
-    ("world", "BBC", "https://feeds.bbci.co.uk/news/world/rss.xml", 20),
-    ("business", "BBC", "https://feeds.bbci.co.uk/news/business/rss.xml", 20),
-    ("tech", "TechCrunch", "https://techcrunch.com/feed/", 20),
-    ("ja", "NHK", "https://www.nhk.or.jp/rss/news/cat0.xml", 20),
-    ("ja", "ITmedia", "https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml", 15),
+    ("nolan", "Google ニュース", "https://news.google.com/rss/search?q=%E3%82%AF%E3%83%AA%E3%82%B9%E3%83%88%E3%83%95%E3%82%A1%E3%83%BC%E3%83%BB%E3%83%8E%E3%83%BC%E3%83%A9%E3%83%B3&hl=ja&gl=JP&ceid=JP:ja", 30),
+    ("world", "BBCニュース", "https://feeds.bbci.co.uk/japanese/rss.xml", 15),
+    ("japan", "Yahoo!ニュース", "https://news.yahoo.co.jp/rss/topics/domestic.xml", 10),
+    ("japan", "NHK", "https://www.nhk.or.jp/rss/news/cat1.xml", 10),
+    ("world", "Yahoo!ニュース", "https://news.yahoo.co.jp/rss/topics/world.xml", 10),
+    ("business", "Yahoo!ニュース", "https://news.yahoo.co.jp/rss/topics/business.xml", 10),
+    ("business", "NHK", "https://www.nhk.or.jp/rss/news/cat5.xml", 10),
+    ("ent", "Yahoo!ニュース", "https://news.yahoo.co.jp/rss/topics/entertainment.xml", 15),
+    ("sports", "Yahoo!ニュース", "https://news.yahoo.co.jp/rss/topics/sports.xml", 15),
+    ("tech", "ITmedia", "https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml", 20),
 ]
+
+def image(e):
+    """Picture supplied in the feed itself, if any."""
+    found = e.get("media_thumbnail", []) + e.get("media_content", []) + [
+        x for x in e.get("enclosures", []) if x.get("type", "").startswith("image/")]
+    for x in found:
+        url = x.get("url") or x.get("href") or ""
+        if url.startswith("https://"):
+            return url.replace("/ace/ws/240/", "/ace/ws/976/")
+    return ""
 
 def clean(text, limit=160):
     text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", text or "")).split())
@@ -26,9 +40,14 @@ for tab, source, url, keep in FEEDS:
         if not title or not link.startswith(("https://", "http://")) or link in seen:
             continue
         seen.add(link)
+        summary, name = clean(e.get("summary")), source
+        if tab == "nolan":  # Google News titles end in " - Publisher", and its summary only repeats them
+            summary = ""
+            name = e.get("source", {}).get("title") or source
+            title = title.removesuffix(" - " + name)
         when = e.get("published_parsed") or e.get("updated_parsed")
-        stories.append({"c": tab, "t": title, "s": clean(e.get("summary")), "src": source, "u": link,
-                        "at": calendar.timegm(when) if when else 0, "top": rank < 3})
+        stories.append({"c": tab, "t": title, "s": summary, "src": name, "u": link,
+                        "img": image(e), "at": calendar.timegm(when) if when else 0, "top": rank < 3 and tab != "nolan"})
 
 if not stories:
     sys.exit("No stories fetched; keeping the previous site.")
