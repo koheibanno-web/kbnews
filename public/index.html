@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -36,13 +36,13 @@ article p{margin:4px 0;color:var(--mute);font-size:14px}
 .star[aria-pressed=true]{color:#f5a300}
 </style>
 <div class="app">
-<header><b>KB News</b><small id="stamp"></small><input id="q" type="search" placeholder="Search / 検索" aria-label="Search"></header>
+<header><b>KB News</b><small id="stamp"></small><input id="q" type="search" placeholder="検索" aria-label="検索"></header>
 <nav id="tabs" role="tablist"></nav><div id="rule"></div><main id="pages"></main>
 </div>
 <script>
-const CATS=[["top","Top","#e5484d"],["japan","Japan","#d9730d"],["world","World","#2f7dd1"],["business","Business","#218358"],["tech","Tech","#7c5cd6"],["ja","日本語","#c2417a"],["saved","★ Saved","#8a6d00"]];
+const CATS=[["top","トップ","#e5484d"],["japan","国内","#d9730d"],["world","国際","#2f7dd1"],["business","経済","#218358"],["tech","テクノロジー","#7c5cd6"],["sports","スポーツ","#c2417a"],["saved","★ 保存","#8a6d00"]];
 const $=i=>document.getElementById(i);
-let data={updated:"Loading…",stories:[]},saved=[],cur=0;
+let data={updated:"読み込み中…",stories:[]},saved=[],cur=0;
 try{saved=JSON.parse(localStorage.getItem("kbn-saved"))||[]}catch(e){}
 const el=(n,a={},...k)=>{const e=Object.assign(document.createElement(n),a);e.append(...k);return e};
 const key=s=>s.u+"|"+s.t;
@@ -57,7 +57,7 @@ addEventListener("keydown",e=>{if(e.target.id==="q")return;if(e.key==="ArrowRigh
 function card(s){
  const on=saved.some(x=>key(x)===key(s));
  const a=el("a",{textContent:s.t,target:"_blank",rel:"noopener"});if(/^https:\/\//.test(s.u))a.href=s.u;
- const star=el("button",{className:"star",textContent:on?"★":"☆",ariaLabel:"Save story",onclick:()=>{saved=on?saved.filter(x=>key(x)!==key(s)):[s,...saved];try{localStorage.setItem("kbn-saved",JSON.stringify(saved))}catch(e){}render()}});
+ const star=el("button",{className:"star",textContent:on?"★":"☆",ariaLabel:"記事を保存",onclick:()=>{saved=on?saved.filter(x=>key(x)!==key(s)):[s,...saved];try{localStorage.setItem("kbn-saved",JSON.stringify(saved))}catch(e){}render()}});
  star.setAttribute("aria-pressed",on);
  return el("article",{},el("div",{},a,el("p",{textContent:s.s}),el("div",{className:"meta",textContent:s.src})),star);
 }
@@ -67,14 +67,14 @@ function render(){
   let l=id==="saved"?saved:data.stories.filter(s=>id==="top"?s.top:s.c===id);
   if(q)l=l.filter(s=>(s.t+s.s+s.src).toLowerCase().includes(q));
   const box=$("p-"+id),y=box.scrollTop;
-  box.replaceChildren(...(l.length?l.map(card):[el("p",{className:"meta",textContent:id==="saved"&&!q?"Tap ☆ on a story to keep it here.":"No stories found."})]));box.scrollTop=y;
+  box.replaceChildren(...(l.length?l.map(card):[el("p",{className:"meta",textContent:id==="saved"&&!q?"記事の☆を押すと、ここに保存されます。":"記事がありません。"})]));box.scrollTop=y;
  });
 }
 $("q").oninput=render;render();mark(0);
 async function load(){
  try{const r=await fetch("news.json",{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();
-  data={updated:"Updated "+new Date(d.updated*1000).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}),stories:d.stories}}
- catch(e){data={...data,updated:"Could not load news"}}
+  data={updated:"更新 "+new Date(d.updated*1000).toLocaleString("ja-JP",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}),stories:d.stories}}
+ catch(e){data={...data,updated:"ニュースを読み込めませんでした"}}
  render();
 }
 load();document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
