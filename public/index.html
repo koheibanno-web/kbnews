@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KB News</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#15181d">
+<style>
+:root{--bg:#fff;--fg:#15181d;--mute:#68707c;--line:#e6e8ec;--bar:#15181d}
+@media (prefers-color-scheme:dark){:root{--bg:#121417;--fg:#eceef2;--mute:#9aa2ad;--line:#2a2e35;--bar:#000}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 -apple-system,"Hiragino Sans","Noto Sans JP",Segoe UI,sans-serif}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:720px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column}
+header{background:var(--bar);color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center}
+header b{font-size:20px}header small{opacity:.7;font-size:11px;flex:1}
+input{width:36%;min-width:110px;border:0;border-radius:16px;padding:6px 12px;font:inherit;font-size:14px}
+nav{display:flex;overflow-x:auto;background:var(--bar);gap:2px;padding:0 6px;flex:none}
+nav button{border:0;color:#fff;font:600 14px inherit;font-family:inherit;padding:8px 14px;border-radius:8px 8px 0 0;background:var(--c);white-space:nowrap;opacity:.6;cursor:pointer}
+nav button[aria-selected=true]{opacity:1;padding-top:12px}
+#rule{height:4px;flex:none}
+main{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;min-height:0}
+section{flex:0 0 100%;min-width:0;overflow-y:auto;scroll-snap-align:start;padding:0 16px 30px}
+article{border-bottom:1px solid var(--line);padding:14px 0;display:flex;gap:12px}
+article>div{flex:1;min-width:0}
+article a{color:inherit;text-decoration:none;font-weight:700;font-size:17px}
+article:first-child a{font-size:22px}
+article p{margin:4px 0;color:var(--mute);font-size:14px}
+.meta{font-size:12px;color:var(--mute)}
+.star{background:none;border:0;font-size:22px;color:var(--mute);cursor:pointer;align-self:flex-start}
+.star[aria-pressed=true]{color:#f5a300}
+</style>
+<div class="app">
+<header><b>KB News</b><small id="stamp"></small><input id="q" type="search" placeholder="Search / 検索" aria-label="Search"></header>
+<nav id="tabs" role="tablist"></nav><div id="rule"></div><main id="pages"></main>
+</div>
+<script>
+const CATS=[["top","Top","#e5484d"],["japan","Japan","#d9730d"],["world","World","#2f7dd1"],["business","Business","#218358"],["tech","Tech","#7c5cd6"],["ja","日本語","#c2417a"],["saved","★ Saved","#8a6d00"]];
+const $=i=>document.getElementById(i);
+let data={updated:"Loading…",stories:[]},saved=[],cur=0;
+try{saved=JSON.parse(localStorage.getItem("kbn-saved"))||[]}catch(e){}
+const el=(n,a={},...k)=>{const e=Object.assign(document.createElement(n),a);e.append(...k);return e};
+const key=s=>s.u+"|"+s.t;
+CATS.forEach(([id,label,col],i)=>{
+ const b=el("button",{textContent:label,role:"tab",onclick:()=>go(i)});b.style.setProperty("--c",col);$("tabs").append(b);
+ $("pages").append(el("section",{id:"p-"+id}));
+});
+function mark(i){cur=i;[...$("tabs").children].forEach((b,j)=>b.setAttribute("aria-selected",i===j));$("rule").style.background=CATS[i][2];$("tabs").children[i].scrollIntoView({block:"nearest",inline:"nearest"})}
+function go(i){mark(i);$("pages").scrollTo({left:i*$("pages").clientWidth,behavior:"smooth"})}
+let timer;$("pages").addEventListener("scroll",()=>{clearTimeout(timer);timer=setTimeout(()=>{const i=Math.round($("pages").scrollLeft/$("pages").clientWidth);if(i!==cur)mark(i)},90)});
+addEventListener("keydown",e=>{if(e.target.id==="q")return;if(e.key==="ArrowRight"&&cur<CATS.length-1)go(cur+1);if(e.key==="ArrowLeft"&&cur>0)go(cur-1)});
+function card(s){
+ const on=saved.some(x=>key(x)===key(s));
+ const a=el("a",{textContent:s.t,target:"_blank",rel:"noopener"});if(/^https:\/\//.test(s.u))a.href=s.u;
+ const star=el("button",{className:"star",textContent:on?"★":"☆",ariaLabel:"Save story",onclick:()=>{saved=on?saved.filter(x=>key(x)!==key(s)):[s,...saved];try{localStorage.setItem("kbn-saved",JSON.stringify(saved))}catch(e){}render()}});
+ star.setAttribute("aria-pressed",on);
+ return el("article",{},el("div",{},a,el("p",{textContent:s.s}),el("div",{className:"meta",textContent:s.src})),star);
+}
+function render(){
+ const q=$("q").value.trim().toLowerCase();$("stamp").textContent=data.updated;
+ CATS.forEach(([id])=>{
+  let l=id==="saved"?saved:data.stories.filter(s=>id==="top"?s.top:s.c===id);
+  if(q)l=l.filter(s=>(s.t+s.s+s.src).toLowerCase().includes(q));
+  const box=$("p-"+id),y=box.scrollTop;
+  box.replaceChildren(...(l.length?l.map(card):[el("p",{className:"meta",textContent:id==="saved"&&!q?"Tap ☆ on a story to keep it here.":"No stories found."})]));box.scrollTop=y;
+ });
+}
+$("q").oninput=render;render();mark(0);
+async function load(){
+ try{const r=await fetch("news.json",{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();
+  data={updated:"Updated "+new Date(d.updated*1000).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}),stories:d.stories}}
+ catch(e){data={...data,updated:"Could not load news"}}
+ render();
+}
+load();document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+</script>
+</body>
+</html>
